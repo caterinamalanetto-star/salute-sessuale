@@ -15,7 +15,7 @@
 <main class="radar">
   <header>
     <h1 class="r-title">Italia, sei su dieci lo fanno almeno una volta a settimana</h1>
-    <p class="r-sub">Come i 18-60enni definiscono la propria vita sessuale attuale. Censis, 2025, % sul totale degli intervistati</p>
+    <p class="r-sub">Frequenza abituale dei rapporti sessuali, completi o incompleti, dichiarata dai 18-60enni, con i nomi dei gruppi usati dal Censis. 2025, % sul totale</p>
   </header>
 
   <div class="r-big" id="big" aria-hidden="true">
@@ -44,7 +44,7 @@
     d3.select("#big-label").text("ha rapporti almeno una volta alla settimana: " + data.slice(0, 3).map(function (d) { return f1p(d.v); }).join(" + ") + " nei tre gruppi più attivi");
     if (R.reduced) bigNum.text(f1p(weekly));
     else { bigNum.text(f1p(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, weekly, f1p, "play"); }); }
-    d3.select("#nota").text("Le categorie sono un'autodefinizione, non un conteggio dei rapporti. La domanda è posta solo a chi ha dichiarato di avere avuto rapporti completi o incompleti, e per questo non è paragonabile alla misura di Natsal, che conta i rapporti delle ultime quattro settimane. Indagine online su un campione per quote. La settimana colorata è un'illustrazione: due o tre volte a settimana è mostrato con due giorni pieni e uno a metà.");
+    d3.select("#nota").text("Classi di frequenza abituale dichiarata dagli intervistati. Natsal conta invece i rapporti delle ultime quattro settimane, quindi le due misure non sono confrontabili. Indagine online su un campione per quote. La settimana colorata è un'illustrazione: due o tre volte a settimana è mostrato con due giorni pieni e uno a metà.");
 
     var host = document.getElementById("chart");
     var tip = R.tooltip(host);
@@ -93,7 +93,7 @@
         .on("pointerenter pointerdown", function (ev, d) {
           rowsG.classed("is-dimmed", function (q) { return q !== d; });
           var i = data.indexOf(d);
-          tip.show(R.tipHTML({ title: d.k, value: f1p(d.v), note: d.d || "Non ha attualmente una vita sessuale" }), Math.min(barX + x(d.v) + 40, W - 20), i * rowH + 30);
+          tip.show(R.tipHTML({ title: d.k, value: f1p(d.v), note: d.d }), Math.min(barX + x(d.v) + 40, W - 20), i * rowH + 30);
         })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
       R.scheduleHeight();
