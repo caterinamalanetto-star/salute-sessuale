@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indovina come sono cambiati gli italiani – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>
+  .q { border-top: 1px solid var(--rule); padding: 22px 0 18px; display: grid; grid-template-columns: 84px 1fr; gap: 0 18px; }
+  .q-ill { width: 84px; height: 84px; }
+  .q-num { font: 600 12px var(--sans); color: var(--ink-2); letter-spacing: .02em; margin: 0 0 4px; }
+  .q-text { font: 700 19px/1.25 var(--serif); color: var(--ink); margin: 0 0 6px; }
+  .q-hint { font: 13px/1.4 var(--sans); color: var(--ink-2); margin: 0 0 14px; }
+  .q-body { grid-column: 1 / -1; }
+  @media (min-width: 520px) { .q-body { grid-column: 2; } }
+  .q-row { display: flex; align-items: center; gap: 14px; }
+  .q-row input[type=range] { flex: 1; accent-color: var(--blue); height: 28px; }
+  .q-guess { font: 700 26px var(--sans); font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; color: var(--ink); }
+  .q-btn { font: 600 14px var(--sans); background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; margin-top: 10px; }
+  .q-btn[disabled] { opacity: .35; cursor: default; }
+  .q-track { position: relative; height: 54px; margin: 16px 0 6px; display: none; }
+  .q.is-done .q-track { display: block; }
+  .q-line { position: absolute; left: 0; right: 0; top: 26px; height: 2px; background: var(--rule); }
+  .q-fill { position: absolute; left: 0; top: 23px; height: 8px; border-radius: 4px; background: var(--blue); width: 0; transition: width 1.1s cubic-bezier(.2,.7,.2,1); }
+  .q-mk { position: absolute; top: 0; transform: translateX(-50%); font: 600 12px var(--sans); white-space: nowrap; text-align: center; transition: left 1.1s cubic-bezier(.2,.7,.2,1); }
+  .q-mk i { display: block; margin: 4px auto 0; width: 12px; height: 12px; border-radius: 50%; }
+  .q-mk.you { color: var(--ink-2); } .q-mk.you.low { top: 30px; } .q-mk.you.low i { order: -1; margin: 0 auto 2px; } .q-mk.you i { background: var(--grey); }
+  .q-mk.old { color: var(--ink-2); top: 30px; } .q-mk.old i { order: -1; margin: 0 auto 2px; border: 2px solid var(--grey); background: var(--bg); width: 10px; height: 10px; }
+  .q-mk.real { color: var(--blue); } .q-mk.real i { background: var(--blue); }
+  .q-out { font: 14px/1.45 var(--sans); color: var(--ink); margin: 8px 0 0; min-height: 1em; }
+  .q-out b { font-weight: 700; }
+  .score { font: 14px var(--sans); color: var(--ink); padding: 14px 0 4px; border-top: 1px solid var(--rule); min-height: 1em; }
+  .score b { font: 700 22px var(--sans); }
+  /* illustrazioni */
+  .ill .fg { fill: var(--blue); } .ill .bg { fill: var(--rule); } .ill .st { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+  @keyframes pop { 0%, 12% { opacity: 0; transform: translateY(6px) scale(.6); } 22%, 80% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: none; } }
+  .ill-p .extra { transform-box: fill-box; transform-origin: center bottom; animation: pop 4.8s ease-in-out infinite; }
+  @keyframes flick { 0%, 100% { transform: scaleY(1) rotate(-3deg); } 50% { transform: scaleY(1.25) rotate(4deg); } }
+  .ill-c .flame { transform-box: fill-box; transform-origin: center bottom; animation: flick .9s ease-in-out infinite; fill: var(--red); }
+  @keyframes split { 0%, 25% { transform: translateX(0); } 55%, 80% { transform: translateX(var(--dx)); } 100% { transform: translateX(0); } }
+  .ill-h .half { animation: split 4s ease-in-out infinite; }
+  @keyframes bub { 0%, 10% { opacity: 0; transform: scale(.3); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .ill-s .b { transform-box: fill-box; transform-origin: left bottom; animation: bub 3.6s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .ill * { animation: none !important; } .q-fill, .q-mk { transition: none; } }
+</style>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Indovina come sono cambiati gli italiani</h1>
+    <p class="r-sub">Quattro domande sui dati Censis 2000 e 2025. Sposta il cursore sulla tua stima e scopri quanto ti avvicini</p>
+  </header>
+  <div id="quiz"></div>
+  <p class="score" id="score" aria-live="polite"></p>
+  <p class="r-note">Indagini Censis su 18-60enni nel 2025; del 2000 il metodo non è pubblico. Il pallino vuoto indica il valore del 2000.</p>
+  <footer class="r-foot">
+    <span>Fonte: Censis, «Il piacere degli italiani», marzo 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, f1p = function (v) { return R.fmt(v, 1) + "%"; }, f0p = function (v) { return R.fmt(Math.round(v), 0) + "%"; };
+  var ILL = {
+    p: '<svg class="ill ill-p q-ill" viewBox="0 0 84 84" aria-hidden="true"><circle class="fg" cx="22" cy="30" r="8"/><path class="fg" d="M10 66c0-10 5-18 12-18s12 8 12 18z"/>' +
+       '<g class="extra" style="animation-delay:0s"><circle class="bg" cx="46" cy="34" r="6"/><path class="bg" d="M37 66c0-8 4-14 9-14s9 6 9 14z"/></g>' +
+       '<g class="extra" style="animation-delay:.5s"><circle class="bg" cx="64" cy="34" r="6"/><path class="bg" d="M55 66c0-8 4-14 9-14s9 6 9 14z"/></g>' +
+       '<g class="extra" style="animation-delay:1s"><circle class="bg" cx="55" cy="16" r="5"/><path class="bg" d="M48 40c0-7 3-12 7-12s7 5 7 12z"/></g></svg>',
+    c: '<svg class="ill ill-c q-ill" viewBox="0 0 84 84" aria-hidden="true"><rect class="bg" x="14" y="50" width="56" height="20" rx="3"/><rect class="fg" x="20" y="38" width="44" height="14" rx="3"/>' +
+       '<rect x="35" y="22" width="4" height="16" style="fill:var(--ink-2)"/><rect x="45" y="22" width="4" height="16" style="fill:var(--ink-2)"/>' +
+       '<path class="flame" d="M37 21c-3-3-2-7 0-10 2 3 3 7 0 10z"/><path class="flame" style="animation-delay:.3s" d="M47 21c-3-3-2-7 0-10 2 3 3 7 0 10z"/>' +
+       '<text x="42" y="66" text-anchor="middle" style="font:700 11px var(--sans);fill:var(--ink)">18</text></svg>',
+    h: '<svg class="ill ill-h q-ill" viewBox="0 0 84 84" aria-hidden="true"><g class="half" style="--dx:-7px"><path class="fg" d="M42 70 L18 46 A12 12 0 0 1 42 30 Z"/></g>' +
+       '<g class="half" style="--dx:7px"><path class="fg" d="M42 70 L66 46 A12 12 0 0 0 42 30 Z" style="opacity:.55"/></g></svg>',
+    s: '<svg class="ill ill-s q-ill" viewBox="0 0 84 84" aria-hidden="true"><rect x="24" y="8" width="36" height="68" rx="6" class="st"/><rect x="36" y="13" width="12" height="2" rx="1" style="fill:var(--ink-2)"/>' +
+       '<rect class="b bg" x="29" y="24" width="20" height="9" rx="4"/><rect class="b fg" style="animation-delay:.6s" x="35" y="37" width="20" height="9" rx="4"/>' +
+       '<path class="b fg" style="animation-delay:1.2s;fill:var(--red)" d="M36 58c-4-3-6-5-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 3-2 5-6 8z"/></svg>'
+  };
+  Promise.all([R.loadCSV("../data/censis-confronto-2000-2025.csv"), R.loadCSV("../data/porno-social.csv")]).then(function (r) {
+    var cf = r[0], ps = r[1];
+    function get(ind, sex) { var x = cf.filter(function (d) { return d["Indicatore"] === ind && d["Sesso"] === sex; })[0]; return { a: R.num(x["2000"]), b: R.num(x["2025"]) }; }
+    var soc = ps.filter(function (d) { return /social/.test(d["Indicatore"]); })[0];
+    var one = get("Un solo partner nella vita", "Donne"), u18 = get("Primo rapporto prima dei 18 anni", "Uomini"), love = get("Pensano che sesso e amore si possano separare", "Donne");
+    var Q = [
+      { ill: "p", t: "Quante donne dichiarano di aver avuto un solo partner nella vita?", h: "Nel 2000 erano il " + f1p(one.a) + ". Indovina il 2025.", old: one.a, real: one.b },
+      { ill: "c", t: "Quanti uomini hanno avuto il primo rapporto prima dei 18 anni?", h: "Nel 2000 erano il " + f1p(u18.a) + ". Indovina il 2025.", old: u18.a, real: u18.b },
+      { ill: "h", t: "Quante donne pensano che sesso e amore si possano separare?", h: "Nel 2000 erano il " + f1p(love.a) + ". Indovina il 2025.", old: love.a, real: love.b },
+      { ill: "s", t: "Quanti uomini hanno conosciuto partner sessuali sui social?", h: "Dato del 2025, senza confronto con il 2000.", old: null, real: R.num(soc["Uomini"]) }
+    ];
+    var done = 0, err = 0;
+    var host = d3.select("#quiz");
+    Q.forEach(function (q, i) {
+      var el = host.append("section").attr("class", "q");
+      el.append("div").html(ILL[q.ill]);
+      var tx = el.append("div");
+      tx.append("p").attr("class", "q-num").text("Domanda " + (i + 1) + " di " + Q.length);
+      tx.append("p").attr("class", "q-text").text(q.t);
+      tx.append("p").attr("class", "q-hint").text(q.h);
+      var body = el.append("div").attr("class", "q-body");
+      var row = body.append("div").attr("class", "q-row");
+      var g = row.append("input").attr("type", "range").attr("min", 0).attr("max", 100).attr("step", 1).attr("value", 50).attr("aria-label", "La tua stima, in percentuale");
+      var gv = row.append("span").attr("class", "q-guess").text("50%");
+      var btn = body.append("button").attr("type", "button").attr("class", "q-btn").text("Scopri il dato");
+      var tr = body.append("div").attr("class", "q-track");
+      tr.append("div").attr("class", "q-line"); var fill = tr.append("div").attr("class", "q-fill");
+      var mYou = tr.append("div").attr("class", "q-mk you").html("Tu<i></i>");
+      var mOld = q.old != null ? tr.append("div").attr("class", "q-mk old").html("<i></i>2000") : null;
+      var mReal = tr.append("div").attr("class", "q-mk real").html('<span></span><i></i>');
+      var out = body.append("p").attr("class", "q-out").attr("aria-live", "polite");
+      g.on("input", function () { gv.text(this.value + "%"); });
+      btn.on("click", function () {
+        var v = +g.property("value");
+        g.attr("disabled", true); btn.attr("disabled", true);
+        el.classed("is-done", true);
+        mYou.style("left", v + "%").classed("low", Math.abs(v - q.real) < 14);
+        if (mOld && Math.abs(v - q.real) < 14 && Math.abs(v - q.old) < 14) mOld.style("display", "none");
+        if (mOld) mOld.style("left", q.old + "%");
+        mReal.style("left", "0%"); fill.style("width", "0%");
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          mReal.style("left", q.real + "%"); fill.style("width", q.real + "%");
+        }); });
+        mReal.select("span").transition().duration(R.reduced ? 0 : 1100).tween("text", function () { var n = this, k = d3.interpolateNumber(0, q.real); return function (t) { n.textContent = "Censis " + f1p(k(t)); }; });
+        var d = Math.abs(v - q.real); err += d; done++;
+        var verdict = d <= 5 ? "Ci sei quasi." : (d <= 15 ? "Non lontano." : "Lontano.");
+        out.html("<b>" + verdict + "</b> Il dato è il " + f1p(q.real) + ", hai sbagliato di " + R.fmt(d, 1) + " punti" + (q.old != null ? ". Nel 2000 era il " + f1p(q.old) + "." : "."));
+        if (done === Q.length) d3.select("#score").html("Errore medio: <b>" + R.fmt(err / Q.length, 1) + " punti</b>. " + (err / Q.length <= 8 ? "Conosci bene gli italiani." : "I cambiamenti sono più grandi di quanto si immagina."));
+        R.scheduleHeight();
+      });
+    });
+    R.scheduleHeight();
+  }).catch(function (e) { R.fail("#quiz", e); });
+})();
+</script>
+</body>
+</html>

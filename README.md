@@ -9,6 +9,7 @@ Pagine pubblicate su GitHub Pages. Ogni grafico legge il proprio CSV in `data/`:
 - **Pornografia e social, gli uomini sono avanti in tutti e due** (Censis 2025 e Natsal-4): https://caterinamalanetto-star.github.io/salute-sessuale/uomini-donne/
 - **Quindicenni, i maschi con rapporti completi scendono sotto il 22%** (Hbsc 2010-2022, linea che si disegna): https://caterinamalanetto-star.github.io/salute-sessuale/adolescenti/
 - **Adolescenti, i rapporti completi cambiano da regione a regione** (mappa Hbsc 2022 per regione): https://caterinamalanetto-star.github.io/salute-sessuale/mappa-regioni/
+- **Indovina come sono cambiati gli italiani** (quiz con cursore e illustrazioni animate): https://caterinamalanetto-star.github.io/salute-sessuale/indovina/
 
 ## Dati e fonti
 
