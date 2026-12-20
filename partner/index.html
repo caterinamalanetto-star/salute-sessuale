@@ -29,8 +29,8 @@
 <body>
 <main class="radar">
   <header>
-    <h1 class="r-title">Cento persone, quanti partner nella vita</h1>
-    <p class="r-sub">Numero di partner sessuali dichiarato dai 18-60enni italiani nelle indagini Censis del 2000 e del 2025. Un pallino è l'1% degli intervistati</p>
+    <h1 class="r-title">Cento persone in quattro mucchi: i partner nella vita</h1>
+    <p class="r-sub">Numero di partner sessuali dichiarato dai 18-60enni italiani nelle indagini Censis del 2000 e del 2025. Ogni pallino è l'1% degli intervistati e cambia mucchio quando cambia la risposta</p>
   </header>
 
   <div class="r-big" id="big" aria-hidden="true">
@@ -49,7 +49,7 @@
         <button type="button" data-k="Uomini" aria-pressed="false">Uomini</button>
       </div>
     </div>
-    <div class="wf"><div id="wf-svg"></div><div class="wf-leg" id="leg"></div></div>
+    <div id="wf-svg"></div>
   </figure>
   <p class="r-note" id="nota"></p>
 
@@ -91,64 +91,65 @@
     var host = document.getElementById("chart");
     var tip = R.tooltip(host);
     R.dismissOutside(host, function () { tip.hide(); });
-    var dots = null, lastW = 0, played = false, cur = null;
+    var dots = null, cur = null, played = false, geo = null, labels = null;
 
-    function legend(animate) {
-      var d = get(st.y, st.s), L = d3.select("#leg");
-      var rows = L.selectAll("div.wf-row").data(CATS).join(function (e) {
-        var r = e.append("div").attr("class", "wf-row");
-        r.append("i"); r.append("b"); r.append("span"); return r;
+    function layout() {   // posizione di ogni pallino: mucchio della sua categoria, impilato dal basso
+      var d = get(st.y, st.s), cats = alloc(d.v), cnt = [0, 0, 0, 0];
+      dots.each(function (q) {
+        var c = cats[q.i], k = cnt[c]++;
+        q.c = c; q.tx = geo.x0[c] + (k % geo.cols) * geo.cell + geo.cell / 2; q.ty = geo.base - Math.floor(k / geo.cols) * geo.cell - geo.cell / 2;
       });
-      rows.select("i").style("background", function (c) { return c.col; });
-      rows.select("span").text(function (c) { return c.lab; });
-      rows.select("b").each(function (c, i) {
-        var node = this, to = d.v[i], from = cur ? cur[i] : 0;
+    }
+    function update(animate) {
+      layout();
+      var d = get(st.y, st.s);
+      if (animate && !R.reduced) {
+        dots.transition().delay(function (q) { return q.i * 7; }).duration(700).ease(d3.easeCubicInOut)
+          .attr("cx", function (q) { return q.tx; }).attr("cy", function (q) { return q.ty; }).style("fill", function (q) { return CATS[q.c].col; });
+      } else dots.attr("cx", function (q) { return q.tx; }).attr("cy", function (q) { return q.ty; }).style("fill", function (q) { return CATS[q.c].col; });
+      labels.each(function (c, i) {
+        var node = d3.select(this).select("tspan.v").node(), to = d.v[i], from = cur ? cur[i] : 0;
         if (!animate || R.reduced) { node.textContent = f1p(to); return; }
         d3.select(node).transition().duration(R.DUR).ease(R.EASE).tween("text", function () {
           var ip = d3.interpolateNumber(from, to); return function (t) { node.textContent = f1p(ip(t)); };
         });
       });
-      rows.style("display", function (c, i) { return (i === 3 && !d.v[3]) ? "none" : null; });
+      labels.style("opacity", function (c, i) { return (i === 3 && !d.v[3]) ? 0 : 1; });
       cur = d.v.slice();
-    }
-    function colorize(animate) {
-      var cats = alloc(get(st.y, st.s).v);
-      dots.each(function (q) { q.c = cats[q.i]; });
-      if (animate && !R.reduced) {
-        dots.transition().delay(function (q) { return q.i * 6; }).duration(260).attr("r", function (q) { return q.r * 1.35; }).style("fill", function (q) { return CATS[q.c].col; })
-          .transition().duration(240).attr("r", function (q) { return q.r; });
-      } else dots.attr("r", function (q) { return q.r; }).style("fill", function (q) { return CATS[q.c].col; });
-    }
-    function label() {
-      var d = get(st.y, st.s);
       d3.select("#wf-svg svg").attr("aria-label", st.s + " nel " + st.y + ": un solo partner " + f1(d.v[0]) + "%, da due a cinque " + f1(d.v[1]) + "%, sei o più " + f1(d.v[2]) + "%.");
     }
     function sync() {
       d3.selectAll("#tg-y button").attr("aria-pressed", function () { return this.getAttribute("data-k") === st.y ? "true" : "false"; });
       d3.selectAll("#tg-s button").attr("aria-pressed", function () { return this.getAttribute("data-k") === st.s ? "true" : "false"; });
     }
-    d3.selectAll("#tg-y button").on("click", function () { st.y = this.getAttribute("data-k"); sync(); played = true; update(); });
-    d3.selectAll("#tg-s button").on("click", function () { st.s = this.getAttribute("data-k"); sync(); played = true; update(); });
-    function update() { tip.hide(); colorize(true); legend(true); label(); }
+    d3.selectAll("#tg-y button").on("click", function () { st.y = this.getAttribute("data-k"); sync(); played = true; tip.hide(); update(true); });
+    d3.selectAll("#tg-s button").on("click", function () { st.s = this.getAttribute("data-k"); sync(); played = true; tip.hide(); update(true); });
 
     R.responsive(host, function (W, phase) {
-      lastW = W;
       var narrow = R.isNarrow(W);
-      var size = narrow ? Math.min(W, 300) : 300, cell = size / 10, r = cell * 0.36;
+      var cols = narrow ? 4 : 7, colW = W / 4, cell = Math.min(narrow ? 15 : 20, Math.floor((colW - 8) / cols)), r = cell * 0.38;
+      var maxRows = Math.ceil(Math.ceil(d3.max(data, function (q) { return d3.max(q.v); })) / cols), base = maxRows * cell + 6, H = base + 56;
+      var x0 = [0, 1, 2, 3].map(function (c) { return c * colW + (colW - cols * cell) / 2; });
+      geo = { cols: cols, cell: cell, base: base, x0: x0 };
       d3.select("#wf-svg").selectAll("*").remove();
-      var svg = d3.select("#wf-svg").append("svg").attr("width", size).attr("height", size).attr("role", "img");
+      var svg = d3.select("#wf-svg").append("svg").attr("width", W).attr("height", H).attr("role", "img");
       svg.append("title").text("Numero di partner nella vita, Italia");
-      var arr = d3.range(100).map(function (i) { return { i: i, r: r }; });
-      dots = svg.append("g").selectAll("circle").data(arr).join("circle").attr("class", "mark")
-        .attr("cx", function (q) { return (q.i % 10) * cell + cell / 2; }).attr("cy", function (q) { return Math.floor(q.i / 10) * cell + cell / 2; });
+      svg.append("line").attr("class", "baseline").attr("x1", 0).attr("x2", W).attr("y1", base + 0.5).attr("y2", base + 0.5);
+      labels = svg.append("g").selectAll("text").data(CATS).join("text").attr("class", "val-label").attr("x", function (c, i) { return x0[i]; }).attr("y", base + 24);
+      labels.each(function (c, i) {
+        var t = d3.select(this); t.append("tspan").attr("class", "v").style("font-size", narrow ? "15px" : "20px").style("font-weight", 700).text("0%");
+        t.append("tspan").attr("x", x0[i]).attr("dy", narrow ? "1.25em" : "1.35em").style("font-weight", 400).style("fill", "var(--ink-2)").style("font-size", "12px").text(c.lab);
+      });
+      dots = svg.append("g").selectAll("circle").data(d3.range(100).map(function (i) { return { i: i }; })).join("circle").attr("class", "mark").attr("r", r);
+      cur = null;
       if (phase === "static" && !played) { st.y = "2025"; sync(); }
-      cur = null; colorize(false); legend(false); label();
+      update(false);
       if (phase === "play" && !R.reduced) {
-        setTimeout(function () { if (!played) { played = true; st.y = "2025"; sync(); update(); } }, 700);
+        setTimeout(function () { if (!played) { played = true; st.y = "2025"; sync(); update(true); } }, 900);
       }
       dots.on("pointerenter pointerdown", function (ev, q) {
         var d = get(st.y, st.s);
-        tip.show(R.tipHTML({ title: st.s + ", " + st.y, value: f1(d.v[q.c]) + "%", unit: CATS[q.c].lab }), (q.i % 10) * cell + cell / 2, Math.floor(q.i / 10) * cell + 40);
+        tip.show(R.tipHTML({ title: st.s + ", " + st.y, value: f1(d.v[q.c]) + "%", unit: CATS[q.c].lab }), q.tx, q.ty + 36);
       }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") tip.hide(); });
       R.scheduleHeight();
     });

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Italia, come si definisce la propria vita sessuale – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Italia, sei su dieci lo fanno almeno una volta a settimana</h1>
+    <p class="r-sub">Come i 18-60enni che hanno avuto rapporti definiscono la propria vita sessuale attuale. Censis, 2025, % sugli intervistati</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>Giorno con rapporti in una settimana tipo</span><span><i class="sw" style="background:var(--grey-5)"></i>Giorno senza</span></div>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Censis, «Il piacere degli italiani», marzo 2026; questionario depositato presso l'Agcom</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  function tweenD(s, f) { if (s.attrTween) s.attrTween("d", f); else s.attr("d", function (d) { return f.call(this, d)(1); }); }
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); }, f1p = function (v) { return f1(v) + "%"; };
+  R.loadCSV("../data/censis-frequenza-2025.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { k: r["Gruppo"], d: r["Descrizione"], v: R.num(r["Quota"]), g: R.num(r["Giorni"]) }; });
+    var weekly = d3.sum(data.slice(0, 3), function (d) { return d.v; });
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("ha rapporti almeno una volta alla settimana: " + data.slice(0, 3).map(function (d) { return f1p(d.v); }).join(" + ") + " nei tre gruppi più attivi");
+    if (R.reduced) bigNum.text(f1p(weekly));
+    else { bigNum.text(f1p(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, weekly, f1p, "play"); }); }
+    d3.select("#nota").text("Le categorie sono un'autodefinizione, non un conteggio dei rapporti. La domanda è posta solo a chi ha dichiarato di avere avuto rapporti completi o incompleti, e per questo non è paragonabile alla misura di Natsal, che conta i rapporti delle ultime quattro settimane. Indagine online su un campione per quote. La settimana colorata è un'illustrazione: due o tre volte a settimana è mostrato con due giorni pieni e uno a metà.");
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var rowH = narrow ? 88 : 64, m = { top: 4, right: 8, bottom: 4, left: 0 };
+      var H = m.top + m.bottom + rowH * data.length, w = W - m.left - m.right;
+      var cell = narrow ? 14 : 16, wk = 7 * (cell + 3), labW = narrow ? 0 : 210;
+      var barX = narrow ? 0 : labW + wk + 18, barW = w - barX - (narrow ? 52 : 60);
+      var x = d3.scaleLinear().domain([0, 40]).range([0, barW]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Autodefinizione della vita sessuale: " + data.map(function (d) { return d.k.toLowerCase() + " " + f1p(d.v); }).join(", ") + ".");
+      svg.append("title").text("Come gli italiani definiscono la propria vita sessuale");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+      var rowsG = g.selectAll("g.row").data(data).join("g").attr("class", "row mark").attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
+      var hot = function (d, i) { return i < 3; };
+      rowsG.append("text").attr("class", "series-label").attr("x", 0).attr("y", narrow ? 18 : 22).style("fill", function (d, i) { return hot(d, i) ? "var(--ink)" : "var(--ink-2)"; }).text(function (d) { return d.k; });
+      rowsG.append("text").attr("class", "series-label--sub").attr("x", narrow ? 0 : 0).attr("y", narrow ? 34 : 38).style("font-size", "12px").style("fill", "var(--ink-2)")
+        .text(function (d) { return d.d; }).call(R.wrap, narrow ? w : labW - 12, 1.25);
+      // settimana: sette caselle che si accendono una dopo l'altra
+      var wy = narrow ? 54 : 12, wx = narrow ? 0 : 0;
+      var weeks = rowsG.append("g").attr("transform", function (d) { return "translate(" + (narrow ? 0 : labW) + "," + (narrow ? 50 : 22) + ")"; });
+      weeks.each(function (d, ri) {
+        var cs = d3.select(this).selectAll("rect").data(d3.range(7)).join("rect").attr("x", function (i) { return i * (cell + 3); }).attr("y", 0)
+          .attr("width", cell).attr("height", narrow ? 12 : 14).attr("rx", 3)
+          .style("fill", function (i) { return i < Math.floor(d.g) ? "var(--blue)" : (i < d.g ? "var(--blue-4)" : "var(--grey-5)"); });
+        if (phase === "static" || R.reduced) return;
+        var on = function (i) { return i < d.g; };
+        cs.style("fill", "var(--grey-5)");
+        if (phase === "play") cs.filter(on).transition().delay(function (i) { return 400 + ri * 160 + i * 110; }).duration(260)
+          .style("fill", function (i) { return i < Math.floor(d.g) ? "var(--blue)" : "var(--blue-4)"; });
+      });
+      var bars = rowsG.append("path").attr("class", "mark").style("fill", function (d, i) { return hot(d, i) ? "var(--blue)" : "var(--grey)"; });
+      var by = narrow ? 70 : 22, bh = narrow ? 12 : 16;
+      R.enter(bars, phase, function (s) { s.attr("d", function () { return R.barPathH(barX, by, 0, bh, 2); }); },
+        function (s) { tweenD(s, function (d) { return function (t) { return R.barPathH(barX, by, Math.max(2, x(d.v)) * t, bh, 2); }; }); });
+      var vals = rowsG.append("text").attr("class", "val-label").attr("x", function (d) { return barX + Math.max(2, x(d.v)) + 7; }).attr("y", by + bh / 2).attr("dy", "0.35em");
+      vals.each(function (d) { R.countUp(d3.select(this), d.v, f1p, phase); });
+      clear = function () { rowsG.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit").attr("x", 0).attr("width", w)
+        .attr("y", function (d, i) { return i * rowH; }).attr("height", rowH)
+        .on("pointerenter pointerdown", function (ev, d) {
+          rowsG.classed("is-dimmed", function (q) { return q !== d; });
+          var i = data.indexOf(d);
+          tip.show(R.tipHTML({ title: d.k, value: f1p(d.v), note: d.d || "Non ha attualmente una vita sessuale" }), Math.min(barX + x(d.v) + 40, W - 20), i * rowH + 30);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
