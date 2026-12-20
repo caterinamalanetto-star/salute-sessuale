@@ -5,9 +5,9 @@
          '<g class="ln">' + [0,1,2,3].map(function (r) { return [0,1,2,3,4].map(function (c) { return '<circle cx="' + (21 + c * 7.5) + '" cy="' + (33 + r * 6.5) + '" r=".8"/>'; }).join(""); }).join("") + '</g>' +
          '<circle class="dot f1" cx="28.5" cy="39.5" r="2.4"/><circle class="dot f2" cx="43.5" cy="46" r="2.4"/>',
     heart: '<path class="ac br tb" d="M36 56C20 45 15 36 18 28c3-7 12-8 18-1 6-7 15-6 18 1 3 8-2 17-18 28z"/>',
-    people: '<circle class="ac" cx="24" cy="26" r="6"/><path class="ac" d="M14 56c0-9 4-15 10-15s10 6 10 15"/>' +
-            '<g class="f1"><circle class="ln" cx="44" cy="29" r="5"/><path class="ln" d="M36 56c0-7 3-12 8-12s8 5 8 12"/></g>' +
-            '<g class="f1" style="animation-delay:1.2s"><circle class="ln" cx="58" cy="31" r="4"/><path class="ln" d="M52 56c0-6 2-10 6-10s6 4 6 10"/></g>',
+    people: '<g class="fl"><g><circle class="ac" cx="22" cy="20" r="6"/><path class="ac" d="M22 27v17M22 44l-6 14M22 44l6 14M22 32l-8 9M22 32l14 10"/></g>' +
+            '<g><circle class="ln" cx="50" cy="20" r="6"/><path class="ln" d="M50 27v17M50 44l-6 14M50 44l6 14M50 32l8 9M50 32l-14 10"/></g>' +
+            '<circle class="dot" cx="36" cy="42" r="1.8"/></g>',
     glass: '<path class="ln" d="M24 12h24M24 60h24M27 12c0 12 18 14 18 24S27 48 27 60M45 12c0 12-18 14-18 24s18 12 18 24"/>' +
            '<path class="ac" d="M31 18h10c-1 5-4 7-5 9-1-2-4-4-5-9z" style="fill:var(--blue);stroke:none;opacity:.25"/>' +
            '<path class="ac fa" d="M36 30v18"/><path d="M29 58c2-4 4-6 7-6s5 2 7 6z" style="fill:var(--blue);opacity:.25"/>',
