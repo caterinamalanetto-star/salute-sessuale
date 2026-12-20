@@ -253,3 +253,41 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .mark, .r-tip { transition: none; }
 }
+
+/* ---------- Piccole illustrazioni animate accanto al big number ---------- */
+.r-ill { margin-left: auto; align-self: center; width: 72px; height: 72px; flex: none; }
+@media (max-width: 519px) { .r-ill { width: 52px; height: 52px; } }
+.r-ill .fg { fill: var(--blue); } .r-ill .bg { fill: var(--rule); } .r-ill .gr { fill: var(--grey); }
+.r-ill .ac { fill: var(--red); } .r-ill .st { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.r-ill .tb { transform-box: fill-box; }
+@keyframes ri-flip { 0%, 30% { transform: rotateX(0); opacity: 1; } 55% { transform: rotateX(90deg); opacity: 0; } 56%, 100% { transform: rotateX(0); opacity: 1; } }
+.r-ill-cal .page { transform-origin: center top; animation: ri-flip 3s ease-in infinite; }
+@keyframes ri-beat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.18); } 22% { transform: scale(.96); } 30% { transform: scale(1.1); } }
+.r-ill-heart .h { transform-origin: center; animation: ri-beat 1.6s ease-in-out infinite; }
+@keyframes ri-pop { 0%, 12% { opacity: 0; transform: translateY(6px) scale(.6); } 22%, 80% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+.r-ill-people .x { transform-origin: center bottom; animation: ri-pop 4.8s ease-in-out infinite; }
+@keyframes ri-sand-top { 0% { transform: scaleY(1); } 90%, 100% { transform: scaleY(0); } }
+@keyframes ri-sand-bot { 0% { transform: scaleY(0); } 90%, 100% { transform: scaleY(1); } }
+@keyframes ri-turn { 0%, 92% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+.r-ill-glass .g { transform-origin: 36px 36px; animation: ri-turn 4s ease-in-out infinite; }
+.r-ill-glass .top { transform-origin: center bottom; animation: ri-sand-top 4s linear infinite; }
+.r-ill-glass .bot { transform-origin: center bottom; animation: ri-sand-bot 4s linear infinite; }
+@keyframes ri-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+.r-ill-glass .drip { animation: ri-drip .5s linear infinite; }
+@keyframes ri-bub { 0%, 10% { opacity: 0; transform: scale(.3); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.r-ill-phone .b { transform-origin: left bottom; animation: ri-bub 3.6s ease-out infinite; }
+@keyframes ri-buzz { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(-6deg); } 78% { transform: rotate(6deg); } 82% { transform: rotate(-4deg); } 86% { transform: rotate(3deg); } }
+.r-ill-phone .ph { transform-origin: 36px 40px; animation: ri-buzz 3.6s ease-in-out infinite; }
+@keyframes ri-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.r-ill-bag .bag { animation: ri-bob 1.4s ease-in-out infinite; }
+@keyframes ri-shadow { 0%, 100% { transform: scaleX(1); opacity: .5; } 50% { transform: scaleX(.75); opacity: .3; } }
+.r-ill-bag .sh { transform-origin: center; animation: ri-shadow 1.4s ease-in-out infinite; }
+@keyframes ri-drop { 0% { transform: translateY(-26px); opacity: 0; } 25% { opacity: 1; } 40% { transform: translateY(0); } 50% { transform: translateY(-6px); } 60%, 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.r-ill-pin .pin { animation: ri-drop 3s ease-out infinite; }
+.r-ill-pin .pin2 { animation-delay: 1s; } .r-ill-pin .pin3 { animation-delay: 2s; }
+@media (prefers-reduced-motion: reduce) { .r-ill * { animation: none !important; } }
+.r-big { position: relative; }
+@media (max-width: 519px) {
+  .r-big .r-ill { position: absolute; right: 0; top: -4px; }
+  .r-big:has(.r-ill) .r-big__label { padding-right: 58px; }
+}

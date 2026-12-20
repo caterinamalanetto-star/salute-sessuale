@@ -25,9 +25,10 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script src="../assets/illustrazioni.js"></script>
 </head>
 <body>
-<main class="radar">
+<main class="radar" data-ill="people">
   <header>
     <h1 class="r-title">Partner nella vita, le donne con sei o più passano dall'8,4% al 21,8%</h1>
     <p class="r-sub">Numero di partner sessuali dichiarato dai 18-60enni italiani nelle indagini Censis del 2000 e del 2025. Ogni pallino è l'1% degli intervistati e si sposta di colonna quando si cambia anno o sesso</p>
@@ -63,10 +64,10 @@
 (function () {
   var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); };
   var CATS = [
-    { k: "Uno", lab: "un solo partner", col: "var(--blue-5)" },
-    { k: "Da due a cinque", lab: "da due a cinque", col: "var(--blue-3)" },
-    { k: "Sei o più", lab: "sei o più", col: "var(--blue-1)" },
-    { k: "Non ricorda", lab: "non ricorda o non risponde", col: "var(--grey-5)" }
+    { k: "Uno", lab: "un solo partner", sh: "uno", col: "var(--blue-5)" },
+    { k: "Da due a cinque", lab: "da due a cinque", sh: "da 2 a 5", col: "var(--blue-3)" },
+    { k: "Sei o più", lab: "sei o più", sh: "6 o più", col: "var(--blue-1)" },
+    { k: "Non ricorda", lab: "non ricorda o non risponde", sh: "non ricorda", col: "var(--grey-5)" }
   ];
   // 100 pallini: metodo del resto più grande, così la somma fa sempre 100
   function alloc(vals) {
@@ -138,7 +139,7 @@
       labels = svg.append("g").selectAll("text").data(CATS).join("text").attr("class", "val-label").attr("x", function (c, i) { return x0[i]; }).attr("y", base + 24);
       labels.each(function (c, i) {
         var t = d3.select(this); t.append("tspan").attr("class", "v").style("font-size", narrow ? "15px" : "20px").style("font-weight", 700).text("0%");
-        t.append("tspan").attr("x", x0[i]).attr("dy", narrow ? "1.25em" : "1.35em").style("font-weight", 400).style("fill", "var(--ink-2)").style("font-size", "12px").text(c.lab);
+        t.append("tspan").attr("x", x0[i]).attr("dy", narrow ? "1.25em" : "1.35em").style("font-weight", 400).style("fill", "var(--ink-2)").style("font-size", "12px").text(narrow ? c.sh : c.lab);
       });
       dots = svg.append("g").selectAll("circle").data(d3.range(100).map(function (i) { return { i: i }; })).join("circle").attr("class", "mark").attr("r", r);
       cur = null;
