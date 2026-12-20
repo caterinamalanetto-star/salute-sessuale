@@ -21,7 +21,7 @@
 <main class="radar" data-ill="heart">
   <header>
     <h1 class="r-title">Italia, sei su dieci lo fanno almeno una volta a settimana</h1>
-    <p class="r-sub">Frequenza abituale dei rapporti sessuali, completi o incompleti, dichiarata dai 18-60enni, con i nomi dei gruppi usati dal Censis. 2025, % sul totale</p>
+    <p class="r-sub">Frequenza abituale dei rapporti sessuali, completi o incompleti, dichiarata dai 18-60enni. Censis, 2025, % sul totale</p>
   </header>
 
   <div class="r-big" id="big" aria-hidden="true">
@@ -59,7 +59,7 @@
 
     R.responsive(host, function (W, phase) {
       var narrow = R.isNarrow(W);
-      var rowH = narrow ? 88 : 64, m = { top: 4, right: 8, bottom: 4, left: 0 };
+      var rowH = narrow ? 70 : 64, m = { top: 4, right: 8, bottom: 4, left: 0 };
       var H = m.top + m.bottom + rowH * data.length, w = W - m.left - m.right;
       var cell = narrow ? 14 : 16, wk = 7 * (cell + 3), labW = narrow ? 0 : 210;
       var barX = narrow ? 0 : labW + wk + 18, barW = w - barX - (narrow ? 52 : 60);
@@ -71,12 +71,12 @@
       var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
       var rowsG = g.selectAll("g.row").data(data).join("g").attr("class", "row mark").attr("transform", function (d, i) { return "translate(0," + i * rowH + ")"; });
       var hot = function (d, i) { return i < 3; };
-      rowsG.append("text").attr("class", "series-label").attr("x", 0).attr("y", narrow ? 18 : 22).style("fill", function (d, i) { return hot(d, i) ? "var(--ink)" : "var(--ink-2)"; }).text(function (d) { return d.k; });
+      rowsG.append("text").attr("class", "series-label").attr("x", 0).attr("y", narrow ? 18 : 27).style("fill", function (d, i) { return hot(d, i) ? "var(--ink)" : "var(--ink-2)"; }).text(function (d) { return d.k; }).call(R.wrap, narrow ? w : labW - 12, 1.2);
       rowsG.append("text").attr("class", "series-label--sub").attr("x", narrow ? 0 : 0).attr("y", narrow ? 34 : 38).style("font-size", "12px").style("fill", "var(--ink-2)")
         .text(function (d) { return d.d; }).call(R.wrap, narrow ? w : labW - 12, 1.25);
       // settimana: sette caselle che si accendono una dopo l'altra
       var wy = narrow ? 54 : 12, wx = narrow ? 0 : 0;
-      var weeks = rowsG.append("g").attr("transform", function (d) { return "translate(" + (narrow ? 0 : labW) + "," + (narrow ? 50 : 22) + ")"; });
+      var weeks = rowsG.append("g").attr("transform", function (d) { return "translate(" + (narrow ? 0 : labW) + "," + (narrow ? 28 : 22) + ")"; });
       weeks.each(function (d, ri) {
         var cs = d3.select(this).selectAll("rect").data(d3.range(7)).join("rect").attr("x", function (i) { return i * (cell + 3); }).attr("y", 0)
           .attr("width", cell).attr("height", narrow ? 12 : 14).attr("rx", 3)
@@ -89,7 +89,7 @@
           .style("fill", function (i) { return i < Math.floor(d.g) ? "var(--blue)" : "var(--blue-4)"; });
       });
       var bars = rowsG.append("path").attr("class", "mark").style("fill", function (d, i) { return hot(d, i) ? "var(--blue)" : "var(--grey)"; });
-      var by = narrow ? 70 : 22, bh = narrow ? 12 : 16;
+      var by = narrow ? 46 : 22, bh = narrow ? 12 : 16;
       R.enter(bars, phase, function (s) { s.attr("d", function () { return R.barPathH(barX, by, 0, bh, 2); }); },
         function (s) { tweenD(s, function (d) { return function (t) { return R.barPathH(barX, by, Math.max(2, x(d.v)) * t, bh, 2); }; }); });
       var vals = rowsG.append("text").attr("class", "val-label").attr("x", function (d) { return barX + Math.max(2, x(d.v)) + 7; }).attr("y", by + bh / 2).attr("dy", "0.35em");
@@ -100,7 +100,7 @@
         .on("pointerenter pointerdown", function (ev, d) {
           rowsG.classed("is-dimmed", function (q) { return q !== d; });
           var i = data.indexOf(d);
-          tip.show(R.tipHTML({ title: d.k, value: f1p(d.v), note: d.d }), Math.min(barX + x(d.v) + 40, W - 20), i * rowH + 30);
+          tip.show(R.tipHTML({ title: d.k, value: f1p(d.v), note: d.d || undefined }), Math.min(barX + x(d.v) + 40, W - 20), i * rowH + 30);
         })
         .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
       R.scheduleHeight();
