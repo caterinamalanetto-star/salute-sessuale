@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Italia, i costumi sessuali dal 2000 al 2025 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .r-toggle { display: inline-flex; flex-wrap: wrap; gap: 0; margin: 4px 0 12px; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; }
+  .r-toggle button { font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Italia, le donne cambiano più degli uomini</h1>
+    <p class="r-sub">Indicatori dichiarati dai 18-60enni nelle indagini Censis del 2000 e del 2025, % sul totale degli intervistati dello stesso sesso</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart">
+    <div class="r-toggle" role="group" aria-label="Scegli il sesso">
+      <button type="button" data-k="Donne" aria-pressed="true">Donne</button>
+      <button type="button" data-k="Uomini" aria-pressed="false">Uomini</button>
+    </div>
+    <div class="r-key" id="key">
+      <span><i class="sw sw--ring"></i>2000</span>
+      <span><i class="sw" style="background:var(--blue)"></i>2025</span>
+    </div>
+  </figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Censis, «Il piacere degli italiani», marzo 2026 (indagini 2000 e 2025)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); };
+  R.loadCSV("../data/censis-confronto-2000-2025.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { i: r["Indicatore"], s: r["Sesso"], a: R.num(r["2000"]), z: R.num(r["2025"]) }; });
+    var order = [];
+    data.forEach(function (d) { if (order.indexOf(d.i) < 0) order.push(d.i); });
+    var by = function (s) { return order.map(function (i) { return data.filter(function (d) { return d.i === i && d.s === s; })[0]; }); };
+
+    // big number: il cambiamento maggiore in punti, calcolato dai dati
+    var best = data.slice().sort(function (p, q) { return Math.abs(q.z - q.a) - Math.abs(p.z - p.a); })[0];
+    var bigNum = d3.select("#big-num"), delta = best.z - best.a;
+    var sg = function (v) { return (v >= 0 ? "+" : "−") + fmt(Math.abs(v), 1); };
+    d3.select("#big-label").text("punti percentuali: la variazione più ampia, «" + best.i.toLowerCase() + "» tra le " + best.s.toLowerCase() + " (" + f1(best.a) + "% nel 2000, " + f1(best.z) + "% nel 2025)");
+    if (R.reduced) bigNum.text(sg(delta));
+    else { bigNum.text("+0,0"); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, delta, sg, "play"); }); }
+
+    d3.select("#nota").text("Valori dichiarati dagli intervistati. Il Censis non ha reso pubblico il metodo dell'indagine del 2000; quella del 2025 è un'indagine online su un campione per quote di 1.021 persone, quindi il confronto va letto con cautela. Il numero di partner si riferisce alla vita intera.");
+
+    var key = "Donne";
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+    var redraw = function () {};
+    var lastW = 0, drawn = false, prev = null;
+
+    d3.selectAll(".r-toggle button").on("click", function () {
+      key = this.getAttribute("data-k");
+      d3.selectAll(".r-toggle button").attr("aria-pressed", function () { return this.getAttribute("data-k") === key ? "true" : "false"; });
+      tip.hide(); draw(lastW, "switch");
+    });
+    R.responsive(host, function (W, phase) { lastW = W; draw(W, phase); });
+
+    function draw(W, phase) {
+      var narrow = R.isNarrow(W);
+      var d = by(key);
+      var rowH = narrow ? 82 : 68, m = { top: 8, right: narrow ? 14 : 24, bottom: 24, left: 8 };
+      var H = m.top + m.bottom + rowH * d.length, w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, 70]).range([0, w]);
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Confronto 2000-2025, " + key.toLowerCase() + ": " + d.map(function (q) { return q.i.toLowerCase() + " dal " + f1(q.a) + "% al " + f1(q.z) + "%"; }).join("; ") + ".");
+      svg.append("title").text("Indicatori Censis 2000 e 2025, " + key.toLowerCase());
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      g.append("g").attr("class", "grid").selectAll("line").data([0, 20, 40, 60]).join("line")
+        .attr("x1", function (t) { return x(t) + 0.5; }).attr("x2", function (t) { return x(t) + 0.5; }).attr("y1", 0).attr("y2", rowH * d.length);
+      g.append("g").selectAll("text").data([0, 20, 40, 60]).join("text").attr("class", "tick-label").attr("x", function (t) { return x(t); })
+        .attr("y", rowH * d.length + 16).attr("text-anchor", function (t) { return t === 0 ? "start" : "middle"; }).text(function (t) { return t + "%"; });
+
+      var rowsG = g.selectAll("g.row").data(d, function (q) { return q.i; }).join("g").attr("class", "row")
+        .attr("transform", function (q, i) { return "translate(0," + i * rowH + ")"; });
+      rowsG.append("text").attr("class", "series-label").attr("x", 0).attr("y", 18).text(function (q) { return q.i; });
+
+      var cy = narrow ? 52 : 46;
+      var link = rowsG.append("line").attr("class", "mark").attr("y1", cy).attr("y2", cy)
+        .style("stroke", "var(--grey-light)").style("stroke-width", 3).style("stroke-linecap", "round");
+      var d0 = rowsG.append("circle").attr("class", "mark").attr("cy", cy).attr("r", 6)
+        .style("fill", "var(--bg)").style("stroke", "var(--grey)").style("stroke-width", 2.5);
+      var d1 = rowsG.append("circle").attr("class", "mark").attr("cy", cy).attr("r", 7).style("fill", "var(--blue)");
+      var l0 = rowsG.append("text").attr("class", "val-label val-label--muted").attr("y", cy - 13).attr("text-anchor", "middle");
+      var l1 = rowsG.append("text").attr("class", "val-label").attr("y", cy + 24).attr("text-anchor", "middle").style("fill", "var(--blue)");
+
+      var start = (phase === "switch" && prev) ? prev : null;
+      function place(q, t, p) {
+        var a = p ? (p[q.i] || q.a) : q.a;
+        var za = p ? (p["z" + q.i] || q.z) : q.z;
+        return { a: a + (q.a - a) * t, z: za + (q.z - za) * t };
+      }
+      function set(sel, t, p) {
+        link.attr("x1", function (q) { return x(place(q, t, p).a); }).attr("x2", function (q) { return x(place(q, t, p).z); });
+        d0.attr("cx", function (q) { return x(place(q, t, p).a); });
+        d1.attr("cx", function (q) { return x(place(q, t, p).z); });
+        l0.attr("x", function (q) { return x(place(q, t, p).a); }).text(function (q) { return f1(place(q, t, p).a) + "%"; });
+        l1.attr("x", function (q) { return x(place(q, t, p).z); }).text(function (q) { return f1(place(q, t, p).z) + "%"; });
+      }
+      if (phase === "static" || R.reduced) set(null, 1, null);
+      else if (phase === "pre") { // 2025 parte dal 2000
+        var p0 = {}; d.forEach(function (q) { p0[q.i] = q.a; p0["z" + q.i] = q.a; }); set(null, 0, p0);
+      } else {
+        var from = {};
+        if (phase === "switch" && prev) from = prev; else d.forEach(function (q) { from[q.i] = q.a; from["z" + q.i] = q.a; });
+        var ti = d3.interpolateNumber(0, 1);
+        d3.select(host).transition("sw").duration(R.DUR * 1.1).ease(R.EASE).tween("t", function () { return function (t) { set(null, ti(t), from); }; });
+      }
+      prev = {}; d.forEach(function (q) { prev[q.i] = q.a; prev["z" + q.i] = q.z; });
+
+      clear = function () { rowsG.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(d).join("rect").attr("class", "hit").attr("x", 0).attr("width", w)
+        .attr("y", function (q, i) { return i * rowH; }).attr("height", rowH)
+        .on("pointerenter pointerdown", function (ev, q) {
+          rowsG.classed("is-dimmed", function (r) { return r !== q; });
+          var i = d.indexOf(q);
+          tip.show(R.tipHTML({ title: q.i, rows: [["2000", f1(q.a) + "%"], ["2025", f1(q.z) + "%"], ["Variazione", (q.z - q.a >= 0 ? "+" : "−") + fmt(Math.abs(q.z - q.a), 1) + " punti"]] }),
+            x(q.z) + m.left, m.top + i * rowH + 20);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      R.scheduleHeight();
+    }
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

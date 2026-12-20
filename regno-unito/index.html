@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regno Unito, meno sesso e più giovani senza rapporti – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Regno Unito, da quattro a due rapporti al mese</h1>
+    <p class="r-sub">Frequenza dei rapporti tra i 16 e i 44 anni e quota di 16-24enni che non ha mai avuto rapporti. Indagine Natsal, campione probabilistico</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="picto"></figure>
+
+  <figure class="r-chart" id="chart">
+    <p class="r-chart__head">I giovani che non hanno mai avuto rapporti</p>
+    <p class="r-chart__sub">16-24 anni, % sul totale</p>
+  </figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Natsal-4, The Lancet, 5 dicembre 2026 (UCL, LSHTM, Glasgow, NatCen)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  function tweenD(s, f) { if (s.attrTween) s.attrTween("d", f); else s.attr("d", function (d) { return f.call(this, d)(1); }); }
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); }, f0 = function (v) { return fmt(v, 0); };
+
+  Promise.all([R.loadCSV("../data/natsal-frequenza.csv"), R.loadCSV("../data/natsal-giovani-mai-rapporti.csv")]).then(function (res) {
+    var fq = res[0].map(function (r) { return { p: r["Periodo"], v: R.num(r["Rapporti al mese"]) }; });
+    var rows = res[1].map(function (r) { return { s: r["Sesso"], p: r["Periodo"], v: R.num(r["Valore"]) }; });
+    var a = fq[0], z = fq[fq.length - 1];
+    var series = ["Donne", "Uomini"].map(function (s) {
+      var r = rows.filter(function (d) { return d.s === s; });
+      return { s: s, a: r[0], z: r[1] };
+    });
+    var P0 = series[0].a.p, P1 = series[0].z.p;
+
+    // big number
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("rapporti al mese tra i 16 e i 44 anni nel " + z.p + ", erano " + f0(a.v) + " nel " + a.p);
+    if (R.reduced) bigNum.text(f0(z.v));
+    else { bigNum.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, z.v, f0, "play"); }); }
+
+    var women = series[0];
+    var ratio = women.z.v / women.a.v;
+    d3.select("#nota").text("Natsal intervista un campione probabilistico di indirizzi: 6.719 interviste nel 2022-24. Il confronto sulla frequenza riguarda i 16-44enni, la fascia comune alle quattro edizioni (1990, 2000, 2010, 2022-24). Un'analisi sui possibili errori di misura indica che l'aumento dei giovani senza rapporti è probabilmente reale.");
+
+    // ---- pittogramma: quattro punti nel 1990, due nel 2022-24 ----
+    var pHost = document.getElementById("picto");
+    R.responsive(pHost, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var rowH = narrow ? 44 : 50, r = narrow ? 13 : 15, gap = r * 2 + (narrow ? 12 : 16);
+      var labW = narrow ? 70 : 90, H = rowH * 2 + 6;
+      d3.select(pHost).selectAll("*").remove();
+      var svg = d3.select(pHost).append("svg").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Pittogramma: " + f0(a.v) + " rapporti al mese nel " + a.p + ", " + f0(z.v) + " nel " + z.p + ".");
+      svg.append("title").text("Rapporti al mese tra i 16 e i 44 anni");
+      var rowsD = [{ p: a.p, n: a.v }, { p: z.p, n: z.v }];
+      rowsD.forEach(function (row, ri) {
+        var cy = ri * rowH + rowH / 2 + 3;
+        svg.append("text").attr("class", "series-label").attr("x", 0).attr("y", cy).attr("dy", "0.35em").text(row.p);
+        var dots = d3.range(a.v).map(function (i) { return { i: i, on: i < row.n }; });
+        var c = svg.append("g").selectAll("circle").data(dots).join("circle").attr("class", "mark")
+          .attr("cx", function (d) { return labW + r + d.i * gap; }).attr("cy", cy).attr("r", r)
+          .style("fill", function (d) { return d.on ? (ri === 0 ? "var(--grey)" : "var(--blue)") : "none"; })
+          .style("stroke", function (d) { return d.on ? "none" : "var(--grey-light)"; })
+          .style("stroke-width", 1.5).style("stroke-dasharray", function (d) { return d.on ? null : "2 3"; });
+        R.enter(c, phase, function (s) { s.attr("r", 0); },
+          function (s) { s.attr("r", r); }, ri * 350);
+        svg.append("text").attr("class", "val-label").attr("x", labW + a.v * gap + 4).attr("y", cy).attr("dy", "0.35em").text(f0(row.n) + " al mese");
+      });
+      R.scheduleHeight();
+    });
+
+    // ---- slope chart ----
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 24, right: narrow ? 92 : 130, bottom: 34, left: narrow ? 92 : 130 };
+      var H = narrow ? 280 : 320;
+      var w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = { a: 0, z: w };
+      var y = d3.scaleLinear().domain([0, 45]).range([h, 0]);
+      var col = { Donne: "var(--blue)", Uomini: "var(--grey)" };
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a due punti: tra i 16 e i 24 anni la quota di chi non ha mai avuto rapporti passa dal " +
+          f1(women.a.v) + "% al " + f1(women.z.v) + "% tra le donne e dal " + f1(series[1].a.v) + "% al " + f1(series[1].z.v) + "% tra gli uomini, dal " + P0 + " al " + P1 + ".");
+      svg.append("title").text("Quota di 16-24enni che non ha mai avuto rapporti, Regno Unito");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      g.append("g").attr("class", "grid").selectAll("line").data([0, 20, 40]).join("line")
+        .attr("x1", -20).attr("x2", w + 20).attr("y1", function (d) { return y(d) + 0.5; }).attr("y2", function (d) { return y(d) + 0.5; });
+      [[P0, x.a, "middle"], [P1, x.z, "middle"]].forEach(function (t) {
+        g.append("text").attr("class", "tick-label").attr("x", t[1]).attr("y", h + 22).attr("text-anchor", t[2]).text(t[0]);
+      });
+
+      var lines = g.append("g").selectAll("path").data(series).join("path").attr("class", "mark")
+        .style("fill", "none").style("stroke", function (d) { return col[d.s]; }).style("stroke-width", 3).style("stroke-linecap", "round");
+      var pos = function (d, t) { return "M" + x.a + "," + y(d.a.v) + "L" + (x.a + (x.z - x.a) * t) + "," + y(d.a.v + (d.z.v - d.a.v) * t); };
+      R.enter(lines, phase, function (s) { s.attr("d", function (d) { return pos(d, 0); }); },
+        function (s) { tweenD(s, function (d) { return function (t) { return pos(d, t); }; }); });
+
+      var dotsA = g.append("g").selectAll("circle").data(series).join("circle").attr("class", "mark")
+        .attr("cx", x.a).attr("cy", function (d) { return y(d.a.v); }).attr("r", 5).style("fill", function (d) { return col[d.s]; });
+      var dotsZ = g.append("g").selectAll("circle").data(series).join("circle").attr("class", "mark")
+        .attr("cx", x.z).attr("cy", function (d) { return y(d.z.v); }).attr("r", 6).style("fill", function (d) { return col[d.s]; });
+      R.enter(dotsZ, phase, function (s) { s.attr("cx", x.a).attr("cy", function (d) { return y(d.a.v); }); },
+        function (s) { s.attr("cx", x.z).attr("cy", function (d) { return y(d.z.v); }); });
+
+      // etichette dirette
+      var close = Math.abs(y(series[0].a.v) - y(series[1].a.v)) < 14;
+      var off = function (d, side) { if (side === "z") return 0; return close ? (d.s === "Donne" ? -8 : 8) : 0; };
+      var labA = g.append("g").selectAll("text").data(series).join("text").attr("class", "val-label")
+        .attr("x", x.a - 12).attr("text-anchor", "end").attr("y", function (d) { return y(d.a.v) + off(d, "a"); }).attr("dy", "0.35em")
+        .style("fill", function (d) { return d.s === "Donne" ? "var(--blue)" : "var(--ink-2)"; });
+      labA.each(function (d) { var s = d3.select(this); s.append("tspan").attr("class", "series-label--sub").style("font-weight", 400).text(d.s + " "); s.append("tspan").attr("class", "num").text(f1(d.a.v) + "%"); });
+      var labZ = g.append("g").selectAll("text").data(series).join("text").attr("class", "val-label")
+        .attr("x", x.z + 12).attr("y", function (d) { return y(d.z.v); }).attr("dy", "0.35em")
+        .style("fill", function (d) { return d.s === "Donne" ? "var(--blue)" : "var(--ink-2)"; });
+      labZ.each(function (d) {
+        var s = d3.select(this);
+        var n = s.append("tspan").attr("class", "num").text(f1(phase === "pre" ? d.a.v : d.z.v) + "%");
+        s.append("tspan").style("font-weight", 400).attr("class", "series-label--sub").text(" " + d.s);
+        if (phase === "play" && !R.reduced) n.transition().duration(R.DUR).ease(R.EASE).tween("text", function () { var i = d3.interpolateNumber(d.a.v, d.z.v), node = this; return function (t) { node.textContent = f1(i(t)) + "%"; }; });
+      });
+      labA.style("opacity", 1);
+
+      // annotazione
+      var an = g.append("g").attr("class", "anno");
+      var ay = y(women.z.v) - 28;
+      an.append("path").attr("d", "M" + (x.z - 6) + "," + (y(women.z.v) - 10) + "L" + (x.z - 34) + "," + (ay + 8));
+      an.append("text").attr("x", x.z - 38).attr("y", ay).attr("text-anchor", "end")
+        .text(ratio >= 1.9 ? "Tra le donne è quasi il doppio" : "Tra le donne è cresciuta di " + f1((ratio - 1) * 100) + "%");
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.8);
+
+      // tooltip
+      clear = function () { lines.classed("is-dimmed", false); dotsA.classed("is-dimmed", false); dotsZ.classed("is-dimmed", false); };
+      [[x.a, P0, "a"], [x.z, P1, "z"]].forEach(function (c) {
+        g.append("rect").attr("class", "hit").attr("x", c[0] - 40).attr("width", 80).attr("y", -10).attr("height", h + 40)
+          .on("pointerenter pointerdown", function () {
+            tip.show(R.tipHTML({ title: c[1], rows: series.map(function (d) { return [d.s, f1(d[c[2]].v) + "%"]; }),
+              note: "16-24enni che non hanno mai avuto rapporti" }), c[0] + m.left, m.top + y(Math.max(series[0][c[2]].v, series[1][c[2]].v)));
+          })
+          .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      });
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

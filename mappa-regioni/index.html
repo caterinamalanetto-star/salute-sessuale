@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adolescenti e rapporti sessuali completi, regione per regione – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<style>
+  .r-toggles { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 14px; }
+  .r-toggle { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; }
+  .r-toggle button { font: 500 13px/1 var(--sans); color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .r-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .r-toggle button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .mp { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; }
+  .mp svg { flex: none; max-width: 100%; }
+  .mp-side { flex: 1 1 190px; min-width: 190px; }
+  .mp-h { font-size: 12px; font-weight: 600; text-transform: none; color: var(--ink-2); margin: 0 0 6px; }
+  .mp-leg { display: flex; flex-direction: column; gap: 3px; margin: 0 0 18px; }
+  .mp-leg div { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .mp-leg i { width: 22px; height: 10px; border-radius: 2px; flex: none; }
+  .mp-rank { list-style: none; padding: 0; margin: 0 0 14px; }
+  .mp-rank li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 4px 0; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  .mp-rank li:first-child { border-top: 0; }
+  .mp-rank b { font-weight: 600; }
+  .reg { stroke: var(--bg); stroke-width: 1; cursor: pointer; transition: opacity 180ms ease; }
+  .reg.is-dimmed { opacity: 0.35; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Adolescenti, i rapporti completi cambiano da regione a regione</h1>
+    <p class="r-sub">Studenti che dichiarano di aver avuto rapporti sessuali completi, per regione e provincia autonoma, % sul totale dello stesso sesso ed età. Anno 2022</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart">
+    <div class="r-toggles">
+      <div class="r-toggle" role="group" aria-label="Scegli l'età" id="tg-a">
+        <button type="button" data-k="15" aria-pressed="true">15 anni</button>
+        <button type="button" data-k="17" aria-pressed="false">17 anni</button>
+      </div>
+      <div class="r-toggle" role="group" aria-label="Scegli il sesso" id="tg-s">
+        <button type="button" data-k="maschi" aria-pressed="true">Ragazzi</button>
+        <button type="button" data-k="femmine" aria-pressed="false">Ragazze</button>
+      </div>
+    </div>
+    <div class="mp"><div id="map"></div>
+      <div class="mp-side">
+        <p class="mp-h" id="leg-h">Classi</p><div class="mp-leg" id="leg"></div>
+        <p class="mp-h">Più alte</p><ol class="mp-rank" id="top"></ol>
+        <p class="mp-h">Più basse</p><ol class="mp-rank" id="bot"></ol>
+      </div>
+    </div>
+  </figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Istituto superiore di sanità, sorveglianza Hbsc-Italia 2022, tabella per regione</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); }, f1p = function (v) { return f1(v) + "%"; };
+  var COLS = ["var(--blue-5)", "var(--blue-4)", "var(--blue-3)", "var(--blue-2)", "var(--blue-1)"];
+  Promise.all([R.loadCSV("../data/hbsc-regioni-2022.csv"), R.loadCSV("../data/hbsc-italia-2022.csv"), d3.json("../data/regioni.geojson")]).then(function (res) {
+    var rows = res[0], geo = res[2], nat = {};
+    res[1].forEach(function (r) { nat[r["Gruppo"]] = R.num(r["Valore"]); });
+    var reg = {};
+    rows.forEach(function (r) { reg[r["Regione"]] = { k: r["Regione"], s: r["Nome breve"], v: {
+      "15 anni maschi": R.num(r["15 anni maschi"]), "15 anni femmine": R.num(r["15 anni femmine"]),
+      "17 anni maschi": R.num(r["17 anni maschi"]), "17 anni femmine": R.num(r["17 anni femmine"]) } }; });
+    geo.features.forEach(function (f) { f.properties.d = reg[f.properties.k]; });
+
+    var st = { a: "15", s: "maschi" };
+    var gk = function () { return st.a + " anni " + st.s; };
+    var who = function () { return (st.s === "maschi" ? "ragazzi" : "ragazze") + " di " + st.a + " anni"; };
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    R.dismissOutside(host, function () { tip.hide(); if (paths) paths.classed("is-dimmed", false); });
+    var paths = null, played = false, quant = null, projInfo = null;
+
+    function scale() {
+      var vals = rows.map(function (r) { return reg[r["Regione"]].v[gk()]; });
+      var lo = Math.floor(d3.min(vals)), hi = Math.ceil(d3.max(vals));
+      return d3.scaleQuantize().domain([lo, hi]).range(COLS);
+    }
+    function bigAndSide(animate) {
+      var key = gk(), list = rows.map(function (r) { return reg[r["Regione"]]; }).sort(function (a, b) { return b.v[key] - a.v[key]; });
+      var top = list[0], bot = list[list.length - 1];
+      var bn = d3.select("#big-num");
+      d3.select("#big-label").text("dei " + (st.s === "maschi" ? "ragazzi" : "ragazze") + " di " + st.a + " anni in " + top.k + " ha avuto rapporti completi, contro il " + f1p(bot.v[key]) + " in " + bot.k + ". Media italiana: " + f1p(nat[key]));
+      if (!animate || R.reduced) bn.text(f1p(top.v[key]));
+      else bn.transition().duration(R.DUR * 0.8).ease(R.EASE).tween("text", function () {
+        var node = this, cur = parseFloat((node.textContent || "0").replace(",", ".")) || 0, i = d3.interpolateNumber(cur, top.v[key]);
+        return function (t) { node.textContent = f1p(i(t)); };
+      });
+      var fill = function (id, arr) {
+        d3.select(id).selectAll("li").data(arr, function (d) { return d.k; }).join("li").html(function (d) { return "<span>" + d.k + "</span><b>" + f1p(d.v[key]) + "</b>"; });
+      };
+      fill("#top", list.slice(0, 3)); fill("#bot", list.slice(-3).reverse());
+      d3.select("#leg-h").text("Quota di " + who() + " (media italiana " + f1p(nat[key]) + ")");
+      var edges = [quant.domain()[0]]; quant.range().forEach(function (c, i) { edges.push(quant.invertExtent(c)[1]); });
+      var legRows = d3.select("#leg").selectAll("div").data(COLS).join(function (e) { var d = e.append("div"); d.append("i"); d.append("span"); return d; });
+      legRows.select("i").style("background", function (c) { return c; });
+      legRows.select("span").text(function (c, i) { return fmt(edges[i], 0) + " – " + fmt(edges[i + 1], 0) + "%"; });
+      d3.select("#nota").text("Dati dichiarati dagli studenti. In alcune regioni il campione è piccolo, per questo le differenze tra regioni vicine possono non essere significative. Il valore nazionale per le ragazze di 17 anni è " + f1p(nat["17 anni femmine"]) + " nel testo del rapporto; la tabella regionale riporta 46,6%.");
+    }
+    function colorize(animate) {
+      var key = gk(); quant = scale();
+      var dur = animate && !R.reduced ? 500 : 0;
+      paths.each(function (f) { f.val = f.properties.d.v[key]; });
+      if (dur) paths.transition().delay(function (f) { return Math.max(0, (f.cx - projInfo.x0) / projInfo.w) * 500; }).duration(dur).ease(R.EASE).style("fill", function (f) { return quant(f.val); });
+      else paths.style("fill", function (f) { return quant(f.val); });
+      bigAndSide(animate);
+      d3.select("#map svg").attr("aria-label", "Mappa dell'Italia: quota di " + who() + " con rapporti completi nel 2022 per regione, da " + f1p(d3.min(paths.data(), function (f) { return f.val; })) +
+        " a " + f1p(d3.max(paths.data(), function (f) { return f.val; })) + ".");
+    }
+    function sync() {
+      d3.selectAll("#tg-a button").attr("aria-pressed", function () { return this.getAttribute("data-k") === st.a ? "true" : "false"; });
+      d3.selectAll("#tg-s button").attr("aria-pressed", function () { return this.getAttribute("data-k") === st.s ? "true" : "false"; });
+    }
+    d3.selectAll("#tg-a button").on("click", function () { st.a = this.getAttribute("data-k"); sync(); played = true; tip.hide(); colorize(true); });
+    d3.selectAll("#tg-s button").on("click", function () { st.s = this.getAttribute("data-k"); sync(); played = true; tip.hide(); colorize(true); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var mw = narrow ? W : Math.min(380, W - 220), mh = narrow ? Math.round(W * 1.2) : 500;
+      var proj = d3.geoMercator().fitSize([mw, mh], geo), path = d3.geoPath(proj);
+      var b = path.bounds(geo); projInfo = { x0: b[0][0], w: b[1][0] - b[0][0] };
+      geo.features.forEach(function (f) { f.cx = path.centroid(f)[0]; });
+      d3.select("#map").selectAll("*").remove();
+      var svg = d3.select("#map").append("svg").attr("width", mw).attr("height", mh).attr("role", "img");
+      svg.append("title").text("Rapporti completi tra gli adolescenti per regione, 2022");
+      paths = svg.append("g").selectAll("path").data(geo.features).join("path").attr("class", "reg mark").attr("d", path)
+        .style("fill", "var(--grey-5)");
+      if (phase === "pre" && !R.reduced) { quant = scale(); bigAndSide(false); }
+      else if (phase === "play") { played = true; colorize(false); paths.style("fill", "var(--grey-5)"); colorize(true); }
+      else colorize(false);
+      paths.on("pointerenter pointerdown", function (ev, f) {
+        paths.classed("is-dimmed", function (q) { return q !== f; });
+        var d = f.properties.d, key = gk(), c = path.centroid(f);
+        tip.show(R.tipHTML({ title: d.k, value: f1p(d.v[key]), unit: who(),
+          rows: [["Ragazzi, 15 anni", f1p(d.v["15 anni maschi"])], ["Ragazze, 15 anni", f1p(d.v["15 anni femmine"])], ["Ragazzi, 17 anni", f1p(d.v["17 anni maschi"])], ["Ragazze, 17 anni", f1p(d.v["17 anni femmine"])]] }),
+          c[0], c[1] + 44);
+      }).on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); paths.classed("is-dimmed", false); } });
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

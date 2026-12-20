@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pornografia e social, la distanza tra uomini e donne – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Pornografia e social, gli uomini sono avanti in tutti e due</h1>
+    <p class="r-sub">Quota di donne e di uomini che guardano porno e che hanno conosciuto partner sessuali sui social. Italia (Censis, 2025) e Regno Unito (Natsal-4)</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>Donne</span><span><i class="sw" style="background:var(--grey)"></i>Uomini</span></div>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Censis, «Il piacere degli italiani», marzo 2026; Natsal-4, The Lancet, 5 dicembre 2026</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  function tweenD(s, f) { if (s.attrTween) s.attrTween("d", f); else s.attr("d", function (d) { return f.call(this, d)(1); }); }
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); }, f1p = function (v) { return f1(v) + "%"; };
+  R.loadCSV("../data/porno-social.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { i: r["Indicatore"], a: r["Ambito"], f: R.num(r["Donne"]), m: R.num(r["Uomini"]) }; });
+    var it = data[0];
+    var bigNum = d3.select("#big-num");
+    d3.select("#big-label").text("degli uomini italiani guarda porno da solo, contro il " + f1p(it.f) + " delle donne");
+    if (R.reduced) bigNum.text(f1p(it.m));
+    else { bigNum.text(f1p(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, it.m, f1p, "play"); }); }
+    d3.select("#nota").text("Le tre misure non sono sovrapponibili: il Censis chiede se capita, senza limite di tempo, ai 18-60enni; Natsal chiede se è successo nell'ultimo anno ai 16-59enni. Il campione Censis è un'indagine online per quote, quello Natsal è probabilistico. Il divario tra i sessi è ampio in tutte e tre.");
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var gh = narrow ? 98 : 92, bh = 18, gap = 4, m = { top: 4, right: narrow ? 8 : 20, bottom: 4, left: 0 };
+      var H = m.top + m.bottom + gh * data.length, w = W - m.left - m.right;
+      var x = d3.scaleLinear().domain([0, 100]).range([0, w - (narrow ? 56 : 66)]);
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Barre per sesso: " + data.map(function (d) { return d.i.toLowerCase() + " (" + d.a + "): donne " + f1p(d.f) + ", uomini " + f1p(d.m); }).join("; ") + ".");
+      svg.append("title").text("Porno e social, donne e uomini");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      var groups = g.selectAll("g.grp").data(data).join("g").attr("class", "grp mark").attr("transform", function (d, i) { return "translate(0," + i * gh + ")"; });
+      groups.append("text").attr("class", "series-label").attr("x", 0).attr("y", 14).text(function (d) { return d.i; });
+      groups.append("text").attr("class", "series-label--sub").attr("x", 0).attr("y", 30).style("font-size", "12px").style("fill", "var(--ink-2)").text(function (d) { return d.a; });
+      var bars = [];
+      [["f", "var(--blue)", 40], ["m", "var(--grey)", 40 + bh + gap]].forEach(function (b) {
+        var key = b[0];
+        var p = groups.append("path").attr("class", "mark").style("fill", b[1]);
+        R.enter(p, phase, function (s) { s.attr("d", function (d) { return R.barPathH(0, b[2], 0, bh, 2); }); },
+          function (s) { tweenD(s, function (d) { return function (t) { return R.barPathH(0, b[2], Math.max(2, x(d[key])) * t, bh, 2); }; }); });
+        var t = groups.append("text").attr("class", "val-label").attr("y", b[2] + bh / 2).attr("dy", "0.35em")
+          .attr("x", function (d) { return Math.max(2, x(d[key])) + 7; });
+        t.each(function (d) { R.countUp(d3.select(this), d[key], f1p, phase); });
+        bars.push(p, t);
+      });
+      clear = function () { groups.classed("is-dimmed", false); };
+      g.append("g").selectAll("rect").data(data).join("rect").attr("class", "hit").attr("x", 0).attr("width", w)
+        .attr("y", function (d, i) { return i * gh; }).attr("height", gh)
+        .on("pointerenter pointerdown", function (ev, d) {
+          groups.classed("is-dimmed", function (q) { return q !== d; });
+          var i = data.indexOf(d);
+          tip.show(R.tipHTML({ title: d.i, rows: [["Donne", f1p(d.f)], ["Uomini", f1p(d.m)]], note: d.a }), x(d.m) + m.left + 20, m.top + i * gh + 50);
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>

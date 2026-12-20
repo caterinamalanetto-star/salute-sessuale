@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quindicenni italiani e rapporti sessuali completi – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Quindicenni, i maschi con rapporti completi scendono sotto il 22%</h1>
+    <p class="r-sub">Studenti di 15 anni che dichiarano di aver avuto rapporti sessuali completi, Italia, % sul totale dello stesso sesso. Sorveglianza Hbsc, anni 2010-2022</p>
+  </header>
+
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+
+  <figure class="r-chart" id="chart"></figure>
+  <p class="r-note" id="nota"></p>
+
+  <footer class="r-foot">
+    <span>Fonte: Istituto superiore di sanità, sorveglianza Hbsc-Italia 2022 (presentazione dell'8 febbraio 2023)</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var R = Radar, fmt = R.fmt, f1 = function (v) { return fmt(v, 1); };
+  R.loadCSV("../data/hbsc-15-anni.csv").then(function (rows) {
+    var data = rows.map(function (r) { return { y: +r["Anno"], m: R.num(r["Maschi"]), f: R.num(r["Femmine"]) }; });
+    var first = data[0], last = data[data.length - 1], pen = data[data.length - 2];
+    var S = [
+      { k: "m", lab: "Ragazzi", col: "var(--blue)", txt: "var(--blue)" },
+      { k: "f", lab: "Ragazze", col: "var(--grey)", txt: "var(--ink-2)" }
+    ];
+    var bigNum = d3.select("#big-num"), f1p = function (v) { return f1(v) + "%"; };
+    d3.select("#big-label").text("dei ragazzi di 15 anni ha avuto rapporti completi nel " + last.y + ", era il " + f1(pen.m) + "% nel " + pen.y + " e il " + f1(first.m) + "% nel " + first.y);
+    if (R.reduced) bigNum.text(f1p(last.m));
+    else { bigNum.text(f1p(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bigNum, last.m, f1p, "play"); }); }
+    d3.select("#nota").text("Dati dichiarati dagli studenti nei questionari scolastici. Le serie delle ragazze oscillano senza una direzione chiara. Le differenze tra un'edizione e l'altra possono dipendere anche dal campione; l'intervallo di confidenza non è riportato nella presentazione.");
+
+    var host = document.getElementById("chart");
+    var tip = R.tooltip(host);
+    var clear = function () {};
+    R.dismissOutside(host, function () { tip.hide(); clear(); });
+
+    R.responsive(host, function (W, phase) {
+      var narrow = R.isNarrow(W);
+      var m = { top: 40, right: narrow ? 98 : 104, bottom: 30, left: narrow ? 30 : 38 };
+      var H = narrow ? 300 : 340, w = W - m.left - m.right, h = H - m.top - m.bottom;
+      var x = d3.scaleLinear().domain([first.y, last.y]).range([0, w]);
+      var y = d3.scaleLinear().domain([10, 30]).range([h, 0]);
+      var line = function (k) { return d3.line().curve(d3.curveMonotoneX).x(function (d) { return x(d.y); }).y(function (d) { return y(d[k]); }); };
+
+      d3.select(host).select("svg").remove();
+      var svg = d3.select(host).insert("svg", ".r-tip").attr("width", W).attr("height", H).attr("role", "img")
+        .attr("aria-label", "Grafico a linee: tra i quindicenni i ragazzi con rapporti completi passano dal " + f1(first.m) + "% nel " + first.y + " al " + f1(last.m) +
+          "% nel " + last.y + "; le ragazze dal " + f1(first.f) + "% al " + f1(last.f) + "%.");
+      svg.append("title").text("Quindicenni con rapporti sessuali completi, Italia");
+      var g = svg.append("g").attr("transform", "translate(" + m.left + "," + m.top + ")");
+
+      var ticks = y.ticks(4);
+      g.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line")
+        .attr("x1", 0).attr("x2", w).attr("y1", function (d) { return y(d) + 0.5; }).attr("y2", function (d) { return y(d) + 0.5; });
+      g.append("g").selectAll("text").data(ticks).join("text").attr("class", "tick-label").attr("x", -8).attr("text-anchor", "end")
+        .attr("y", function (d) { return y(d); }).attr("dy", "0.35em").text(function (d) { return d + "%"; });
+      g.append("g").selectAll("text").data(data).join("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", function (d) { return x(d.y); }).attr("y", h + 20).text(function (d) { return narrow ? "’" + String(d.y).slice(2) : d.y; });
+
+      var paths = g.append("g").selectAll("path").data(S).join("path").attr("class", "mark")
+        .attr("d", function (s) { return line(s.k)(data); })
+        .style("fill", "none").style("stroke", function (s) { return s.col; }).style("stroke-width", 3).style("stroke-linecap", "round").style("stroke-linejoin", "round");
+      paths.each(function () {
+        var len = this.getTotalLength(), p = d3.select(this);
+        if (phase === "static" || R.reduced) return;
+        p.style("stroke-dasharray", len + " " + len).style("stroke-dashoffset", len);
+        if (phase === "play") p.transition().duration(R.DUR * 1.6).ease(d3.easeCubicInOut).style("stroke-dashoffset", 0)
+          .on("end", function () { p.style("stroke-dasharray", null); });
+      });
+      var dotsG = g.append("g");
+      var dots = dotsG.selectAll("g").data(S).join("g").selectAll("circle").data(function (s) { return data.map(function (d) { return { s: s, d: d }; }); }).join("circle").attr("class", "mark")
+        .attr("cx", function (o) { return x(o.d.y); }).attr("cy", function (o) { return y(o.d[o.s.k]); }).attr("r", 4.5).style("fill", function (o) { return o.s.col; });
+      R.enter(dots, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 0.9);
+
+      // etichette dirette
+      var labs = g.append("g").selectAll("text").data(S).join("text").attr("class", "series-label")
+        .attr("x", w + 10).attr("y", function (s) { return y(last[s.k]); }).attr("dy", "0.35em").style("fill", function (s) { return s.txt; });
+      labs.each(function (s) { var t = d3.select(this); t.append("tspan").text(f1(last[s.k]) + "% "); t.append("tspan").attr("class", "series-label--sub").style("font-weight", 400).text(s.lab); });
+      R.enter(labs, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 1.2);
+
+      // annotazione: calo dei ragazzi nell'ultimo intervallo
+      var d = last.m - pen.m;
+      var an = g.append("g").attr("class", "anno");
+      var ax = x(pen.y), ay = y(pen.m), bx = x(last.y), by = y(last.m);
+      an.append("circle").attr("cx", bx).attr("cy", by).attr("r", 8).style("fill", "none").style("stroke", "var(--ink)").style("stroke-width", 0.75);
+      an.append("path").attr("d", "M" + bx + ",-8V" + (by - 9));
+      an.append("text").attr("x", bx).attr("y", -16).attr("text-anchor", "end")
+        .text((d < 0 ? "−" : "+") + fmt(Math.abs(d), 1) + " punti rispetto al " + pen.y);
+      R.enter(an, phase, function (s) { s.style("opacity", 0); }, function (s) { s.style("opacity", 1); }, R.DUR * 1.6);
+
+      // crosshair
+      var cross = g.append("line").attr("class", "crosshair").attr("y1", 0).attr("y2", h).style("opacity", 0);
+      clear = function () { cross.style("opacity", 0); };
+      g.append("rect").attr("class", "hit").attr("x", -10).attr("y", -20).attr("width", w + 20).attr("height", h + 40)
+        .on("pointermove pointerdown", function (ev) {
+          var px = d3.pointer(ev, this)[0] - 0;
+          var yr = x.invert(Math.max(0, Math.min(w, px)));
+          var dd = data.reduce(function (a, b) { return Math.abs(b.y - yr) < Math.abs(a.y - yr) ? b : a; });
+          cross.attr("x1", x(dd.y) + 0.5).attr("x2", x(dd.y) + 0.5).style("opacity", 1);
+          tip.show(R.tipHTML({ title: String(dd.y), rows: [["Ragazzi", f1(dd.m) + "%"], ["Ragazze", f1(dd.f) + "%"]], note: "15enni con rapporti completi" }), x(dd.y) + m.left, m.top + y(Math.max(dd.m, dd.f)));
+        })
+        .on("pointerleave", function (ev) { if (ev.pointerType === "mouse") { tip.hide(); clear(); } });
+      R.scheduleHeight();
+    });
+  }).catch(function (e) { R.fail("#chart", e); });
+})();
+</script>
+</body>
+</html>
