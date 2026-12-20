@@ -354,3 +354,32 @@
     wrap: wrap, barPathV: barPathV, barPathH: barPathH, fail: fail
   };
 })();
+
+/* Animazione continua: i pulsanti dei grafici scorrono da soli finché il lettore non interviene */
+(function () {
+  if (!window.Radar || Radar.reduced) return;
+  function start() {
+    var root = document.querySelector(".radar"); if (!root) return;
+    function getGroups() { return Array.prototype.slice.call(root.querySelectorAll('.r-toggle[role="group"]'))
+      .filter(function (g) { return g.querySelectorAll("button").length > 1 && !g.hasAttribute("data-no-loop"); }); }
+    var stopped = false, visible = false, timer = null;
+    root.addEventListener("pointerdown", function (e) { if (e.isTrusted) stop(); }, true);
+    root.addEventListener("keydown", function (e) { if (e.isTrusted) stop(); }, true);
+    function stop() { stopped = true; clearInterval(timer); }
+    function step() {
+      if (stopped || !visible || document.hidden) return;
+      var groups = getGroups();
+      for (var gi = 0; gi < groups.length; gi++) {
+        var bs = groups[gi].querySelectorAll("button"), cur = 0;
+        for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute("aria-pressed") === "true") cur = i;
+        var nx = (cur + 1) % bs.length;
+        bs[nx].click();
+        if (nx !== 0) break;           // passa al gruppo successivo solo quando questo ricomincia
+      }
+    }
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: 0.35 }).observe(root);
+    else visible = true;
+    setTimeout(function () { timer = setInterval(step, 3600); }, 2600);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

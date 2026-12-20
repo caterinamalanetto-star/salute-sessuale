@@ -10,6 +10,11 @@
 <link rel="stylesheet" href="../assets/radar.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<style>
+@keyframes rq-beat { 0%,70%,100% { opacity: 1; transform: scale(1); } 35% { opacity: .35; transform: scale(.8); } }
+.rq-on { transform-box: fill-box; transform-origin: center; animation: rq-beat 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rq-on { animation: none; } }
+</style>
 </head>
 <body>
 <main class="radar">
@@ -75,6 +80,7 @@
         var cs = d3.select(this).selectAll("rect").data(d3.range(7)).join("rect").attr("x", function (i) { return i * (cell + 3); }).attr("y", 0)
           .attr("width", cell).attr("height", narrow ? 12 : 14).attr("rx", 3)
           .style("fill", function (i) { return i < Math.floor(d.g) ? "var(--blue)" : (i < d.g ? "var(--blue-4)" : "var(--grey-5)"); });
+        cs.filter(function (i) { return i < d.g; }).classed("rq-on", true).style("animation-delay", function (i) { return (1.6 + ri * 0.25 + i * 0.12) + "s"; });
         if (phase === "static" || R.reduced) return;
         var on = function (i) { return i < d.g; };
         cs.style("fill", "var(--grey-5)");
