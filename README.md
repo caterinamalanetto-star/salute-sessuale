@@ -4,7 +4,7 @@ Pagine pubblicate su GitHub Pages. Ogni grafico legge il proprio CSV in `data/`:
 
 - **Regno Unito, da quattro a due rapporti al mese** (calendario animato e cento giovani che si svuotano): https://caterinamalanetto-star.github.io/salute-sessuale/regno-unito/
 - **Italia, sei su dieci lo fanno almeno una volta a settimana** (scala di frequenza con settimana animata): https://caterinamalanetto-star.github.io/salute-sessuale/frequenza-italia/
-- **Cento persone in quattro mucchi: i partner nella vita** (pallini che cambiano mucchio tra 2000 e 2025): https://caterinamalanetto-star.github.io/salute-sessuale/partner/
+- **Partner nella vita, le donne con sei o più passano dall'8,4% al 21,8%** (pallini che cambiano mucchio tra 2000 e 2025): https://caterinamalanetto-star.github.io/salute-sessuale/partner/
 - **Italia, le donne cambiano più degli uomini** (confronto Censis 2000-2025, pallini che scorrono): https://caterinamalanetto-star.github.io/salute-sessuale/italia-2000-2025/
 - **Pornografia e social, gli uomini sono avanti in tutti e due** (Censis 2025 e Natsal-4): https://caterinamalanetto-star.github.io/salute-sessuale/uomini-donne/
 - **Quindicenni, i maschi con rapporti completi scendono sotto il 22%** (Hbsc 2010-2022, linea che si disegna): https://caterinamalanetto-star.github.io/salute-sessuale/adolescenti/
