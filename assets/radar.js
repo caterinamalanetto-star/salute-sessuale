@@ -220,7 +220,16 @@
       scheduleHeight();
     }
     render(played ? "static" : "pre");
-    if (!played) onFirstView(node, function () { played = true; render("play"); });
+    if (!played) onFirstView(node, function () { played = true; render("play"); startReplay(); });
+    // grafici senza pulsanti: l'animazione si ripete finché il grafico è visibile e il lettore non interviene
+    function startReplay() {
+      var root = node.closest(".radar") || document.body;
+      if (root.querySelector('.r-toggle[role="group"]')) return;
+      var vis = true, stop = false;
+      root.addEventListener("pointerdown", function (e) { if (e.isTrusted) stop = true; }, true);
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }, { threshold: 0.35 }).observe(node);
+      var iv = setInterval(function () { if (stop) { clearInterval(iv); return; } if (vis && !document.hidden) render("play"); }, 7000);
+    }
     var t;
     window.addEventListener("resize", function () {
       clearTimeout(t);
